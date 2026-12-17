@@ -1,0 +1,215 @@
+create table department(
+    department_id int primary key,
+    department_name varchar(100) unique key,
+    location varchar(100)
+    );
+
+create table doctor(
+    doctor_id int primary key,
+    doctor_name varchar(100),
+    specialization varchar(100),
+    salary decimal(10,2),
+    department_id int,
+    foreign key (department_id) references department(department_id)
+);
+
+create table patient(
+    patient_id int primary key,
+    patient_name varchar(100),
+    gender varchar(10),
+    age int,
+    city varchar(100),
+    phone varchar(15) unique
+);
+
+create table appointment(
+    appointment_id int primary key,
+    patient_id int,
+    doctor_id int,
+    appointment_date date,
+    status varchar(30),
+    foreign key (patient_id) references patient(patient_id),
+    foreign key (doctor_id) references doctor(doctor_id)
+);
+
+create table medical_record(
+    record_id int primary key,
+    appointment_id int unique,
+    diagnosis varchar(255),
+    treatment varchar(255),
+    record_date date,
+    foreign key (appointment_id) references appointment(appointment_id)
+);
+
+create table prescription(
+    prescription_id int primary key,
+    appointment_id int,
+    doctor_id int,
+    prescription_date date,
+    foreign key (appointment_id) references appointment(appointment_id),
+    foreign key (doctor_id) references doctor(doctor_id)
+);
+
+create table medicine(
+    medicine_id int primary key,
+    medicine_name varchar(100),
+    price decimal(10,2),
+    manufacturer varchar(100)
+);
+
+create table prescription_item(
+    prescription_id int,
+    medicine_id int,
+    quantity int,
+    dosage varchar(100),
+    primary key (prescription_id, medicine_id),
+    foreign key (prescription_id) references prescription(prescription_id),
+    foreign key (medicine_id) references medicine(medicine_id)
+);
+
+
+create table bill(
+    bill_id int primary key,
+    appointment_id int unique,
+    total_amount decimal(10,2),
+    payment_status varchar(30),
+    bill_date date,
+    foreign key (appointment_id) references appointment(appointment_id)
+);
+
+insert into department values
+(1,'cardiology', 'bhopal'),
+(2,'neurology', 'indore'),
+(3,'orthopedics', 'mandideep'),
+(4,'dermatology', 'bhopal'),
+(5,'pediatrics', 'indore');
+
+
+insert into doctor values
+(1,'amit sharma','heart specialist',80000.00, 1),
+(2,'rahul verma','brain specialist', 90000.00, 2),
+(3,'neha patel','bone specialist',75000.00, 3),
+(4,'pooja singh','skin specialist',70000.00, 4),
+(5,'rohit kumar', 'child specialist', 65000.00, 5);
+
+
+insert into patient values
+(1,'aman', 'male', 25, 'bhopal','9876543210'),
+(2,'priya', 'female', 30, 'indore', '9876543211'),
+(3,'rohan', 'male', 40, 'mandideep','9876543212'),
+(4,'neha', 'female', 22, 'bhopal', '9876543213'),
+(5,'karan', 'male', 35, 'indore', '9876543214');
+
+
+insert into appointment values
+(1,1,1,'2026-12-01','completed'),
+(2,2,2,'2026-12-02','completed'),
+(3,3,3,'2026-12-03','completed'),
+(4,4,4,'2026-12-04','completed'),
+(5,5,5,'2026-12-05','completed');
+
+
+insert into medical_record values
+(1,1,'heart problem', 'regular exercise', '2026-12-01'),
+(2,2,'migraine', 'medication', '2026-12-02'),
+(3,3,'bone fracture', 'plaster treatment', '2026-12-03'),
+(4,4,'skin allergy', 'skin cream', '2026-12-04'),
+(5,5,'fever', 'medication', '2026-12-05');
+
+
+insert into prescription values
+(1,1,1,'2026-12-01'),
+(2,2,2,'2026-12-02'),
+(3,3,3,'2026-12-03'),
+(4,4,4,'2026-12-04'),
+(5,5,5,'2026-12-05');
+
+
+insert into medicine values
+(1,'paracetamol',25.00,'cipla'),
+(2,'aspirin',40.00,'bayer'),
+(3,'ibuprofen',50.00,'abbott'),
+(4,'cetirizine',30.00,'sun pharma'),
+(5,'amoxicillin',60.00,'cipla');
+
+
+insert into prescription_item values
+(1,1,2,'twice daily'),
+(2,2,1,'once daily'),
+(3,3,3,'thrice daily'),
+(4,4,2,'once daily'),
+(5,5,1,'twice daily');
+
+
+insert into bill values
+(1,1,1500.00,'paid', '2026-12-01'),
+(2,2,2000.00,'paid', '2026-12-02'),
+(3,3,3500.00,'pending', '2026-12-03'),
+(4,4,1200.00,'paid', '2026-12-04'),
+(5,5,1800.00,'pending', '2026-12-05');
+
+
+
+
+
+Q4
+select 
+    a.appointment_id,
+    p.patient_name,
+    d.doctor_name,
+    a.appointment_date,
+    dep.department_name
+from appointment a
+inner join patient p on a.patient_id = p.patient_id
+inner join doctor d on a.doctor_id = d.doctor_id
+inner join department dep on d.department_id = dep.department_id;
+
+Q5
+select
+    p.patient_id,
+    p.patient_name,
+    a.appointment_id,
+    a.appointment_date,
+    a.status
+from patient p
+left join appointment a
+on p.patient_id = a.patient_id;
+
+
+Q7
+select
+    d1.doctor_name as doctor_name,
+    d2.doctor_name as other_doctor_name,
+    d1.department_id
+from doctor d1
+inner join doctor d2
+on d1.department_id = d2.department_id
+and d1.doctor_id <d2.doctor_id;
+
+
+Q8
+select
+    dep.department_name,
+    count(d.doctor_id) as number_of_doctors,
+    avg(d.salary) as average_salary
+from department dep
+inner join doctor d
+on dep.department_id = d.department_id
+group by dep.department_id, dep.department_name
+having count(d.doctor_id)>2;
+
+Q11
+with patient_visits as (
+    select
+        patient_id,
+        count(appointment_id) as total_appointments
+    from appointment
+    group by patient_id
+    having count(appointment_id)>=2
+)
+select
+    p.patient_name,
+    pv.total_appointments
+from patient p
+inner join patient_visits pv
+on p.patient_id = pv.patient_id;
